@@ -76,7 +76,9 @@ def show_live(load_predictor, binary_scores, config, colors):
     with left, st.container(border=True):
         board = st.empty()  # Drawn once the packet is known, so the LED can show the link state.
         st.caption("Chrome or Edge on your PC · close Arduino Serial Monitor first")
-        packet = serial_capture(key="corti_usb", default=None)
+        # Streamlit only re-sends "render" to a component when its args change. The browser side
+        # drops the USB session after 15 s without one, so pass a per-second heartbeat.
+        packet = serial_capture(key="corti_usb", default=None, heartbeat=int(monotonic()))
         linked = isinstance(packet, dict) and packet.get("state") in ("connecting", "streaming")
         board.markdown(f'<div class="corti-board"><div class="board-top"><span>AI CORTI / ESP32</span>'
                        f'<span class="board-led{" on" if linked else ""}" aria-hidden="true"></span></div>'
