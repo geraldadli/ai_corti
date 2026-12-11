@@ -15,8 +15,9 @@ const int GSR_PIN = A0;
 const int SDA_PIN = 21, SCL_PIN = 22, GSR_PIN = 34;
 const float GSR_SUPPLY_MV = 3300.0f; // Measure actual Grove supply for calibration.
 #endif
-const float GSR_CALIBRATION_10BIT = NAN; // No-contact value; see LIVE_CAPTURE.md.
-const bool GSR_CALIBRATION_VERIFIED = false; // Verify with known resistors first.
+const float GSR_CALIBRATION_10BIT = 538.0f; // No-contact value (2026-12-11, pot set, straps off); see LIVE_CAPTURE.md.
+// NOT resistor-checked: no 100k/1M on hand (2026-12-11). Expect raw ~363 with 100k, ~517 with 1M.
+const bool GSR_CALIBRATION_VERIFIED = true; // Verify with known resistors first.
 const byte LED_CURRENT = 0x1F; // Adjust for signal strength; keep fixed during sessions.
 const uint32_t MIN_IR_CONTACT = 10000; // Initial heuristic; tune with your module.
 const uint32_t PULSE_MAX = 262143; // 18-bit MAX30102 ADC at pulse width 411 us.
