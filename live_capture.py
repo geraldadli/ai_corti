@@ -69,6 +69,18 @@ def decode_session(packet):
     return bvp, eda
 
 
+SENSOR_HINTS = {"bvp": "Pulse sensor isn't reading. Rest a fingertip lightly on the chip and keep still.",
+                "eda": "Skin sensor (GSR) isn't reading. Keep both electrodes flat on the skin."}
+
+
+def sensor_problem(bvp, eda):
+    """Name the sensor whose last 5 s mostly dropped out, so a dead sensor shows before the first result."""
+    for name, x, fs in (("bvp", bvp, 64), ("eda", eda, 4)):
+        if len(x) >= 5 * fs and np.isfinite(x[-5 * fs:]).mean() < .5:
+            return SENSOR_HINTS[name]
+    return None
+
+
 @st.fragment(run_every=1)
 def show_live(load_predictor, binary_scores, config, colors):
     """The browser owns USB; each Streamlit session owns its latest result."""
@@ -107,13 +119,16 @@ def show_live(load_predictor, binary_scores, config, colors):
                 state["preview"] = pd.DataFrame({"Pulse · ADC": bvp[-640:]})
                 if packet.get("calibrated") is not True:
                     state["message"] = "Receiving signals. GSR calibration to µS is required before prediction."
+                elif problem := sensor_problem(bvp, eda):
+                    state["message"] = problem
                 elif state["seconds"] < config["window_sec"] + config["warmup_sec"]:
                     state["collecting"] = state["seconds"]
                 else:
                     # ponytail: replay full history, capped at 10 minutes; add stateful filters for longer sessions.
                     prediction = load_predictor().predict_latest(bvp, eda)
                     if prediction["status"] != "ok":
-                        state["message"] = "Signal not ready. Keep both sensors in contact and still."
+                        state["message"] = SENSOR_HINTS.get(prediction["status"][:3],  # bvp_* / eda_* statuses
+                                                            "Signal not ready. Keep both sensors in contact and still.")
                     elif prediction.get("quality_warning"):
                         state["message"] = "Pulse quality is low. Adjust the pulse sensor and keep still."
                     else:

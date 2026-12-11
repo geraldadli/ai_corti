@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 from streamlit.testing.v1 import AppTest
 
-from live_capture import decode_session
+from live_capture import SENSOR_HINTS, decode_session, sensor_problem
 from stress_inference import StressPredictor
 from streamlit_app import demo_signals, binary_scores
 
@@ -95,8 +95,12 @@ def check():
     with patch("live_capture.serial_capture", return_value=packet):
         app.run()
     assert not live_result(app) and any("Disconnected" in item.value for item in app.info)
+    ok_bvp, ok_eda = np.ones(64 * 20), np.ones(4 * 20)
+    assert sensor_problem(ok_bvp, ok_eda) is None
+    assert sensor_problem(np.full(64 * 20, np.nan), ok_eda) == SENSOR_HINTS["bvp"]
+    assert sensor_problem(ok_bvp, np.where(np.arange(80) % 6, np.nan, 1.)) == SENSOR_HINTS["eda"]  # GSR at the rail
     print("PASS: live timing, dropped samples, clipping, model inference, calibration gate, collecting progress, "
-          "stale/disconnected UI")
+          "stale/disconnected UI, sensor hints")
 
 
 if __name__ == "__main__":
